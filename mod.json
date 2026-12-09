@@ -1,0 +1,147 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091"
+  },
+  "id": "filomenofgr.frame-margin",
+  "name": "Frame Margin",
+  "version": "1.0.0",
+  "developer": "FilomenoFGR",
+  "description": "Configurable per-mode input margin foundation for Geometry Dash.",
+  "settings": {
+    "global-title": {
+      "type": "title",
+      "name": "Global"
+    },
+    "global-margin": {
+      "type": "string",
+      "name": "Global margin",
+      "description": "Default margin used by modes set to Global.",
+      "default": "Off",
+      "one-of": [
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "mode-title": {
+      "type": "title",
+      "name": "Per-mode overrides"
+    },
+    "cube-margin": {
+      "type": "string",
+      "name": "Cube",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "ship-margin": {
+      "type": "string",
+      "name": "Ship",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "ball-margin": {
+      "type": "string",
+      "name": "Ball",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "ufo-margin": {
+      "type": "string",
+      "name": "UFO",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "wave-margin": {
+      "type": "string",
+      "name": "Wave",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "robot-margin": {
+      "type": "string",
+      "name": "Robot",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "spider-margin": {
+      "type": "string",
+      "name": "Spider",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    },
+    "swing-margin": {
+      "type": "string",
+      "name": "Swing",
+      "default": "Global",
+      "one-of": [
+        "Global",
+        "Off",
+        "2",
+        "4",
+        "8",
+        "12",
+        "16"
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+FRAME MARGIN - PRIMERA BASE LIMPIA
+
+Esta carpeta contiene el proyecto fuente, no el mod instalable.
+
+1. Abre PowerShell dentro de esta carpeta.
+2. Ejecuta: geode build
+3. Si compila correctamente, busca FrameMargin.geode en la carpeta build.
+4. Copia el .geode a:
+   D:\juegos\steam\steamapps\common\Geometry Dash\geode\mods
+5. Reinicia Geometry Dash.
+
+IMPORTANTE:
+Esta primera base crea los ajustes y guarda la configuración, pero todavía NO modifica
+las pulsaciones dentro del juego. No está anunciado como mod funcional de margen hasta
+implementar y probar la simulación de entrada.
