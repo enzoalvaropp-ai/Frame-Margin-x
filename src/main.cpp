@@ -86,7 +86,28 @@ class $modify(MarginPlayLayer, PlayLayer) {
         int m_lastLoggedMargin = -1;
         int m_lastLoggedMode = -1;
         int m_bufferFramesLeft = 0;
+        int m_bufferedButton = 1;
+        bool m_bufferedPlayer2 = false;
+        bool m_replayingBuffer = false;
     };
+
+    void handleButton(bool down, int button, bool isPlayer1) {
+        if (!m_fields->m_replayingBuffer) {
+            if (down) {
+                int modeIdx = detectCurrentModeIndex(this);
+                int marginFrames = getActiveMarginFrames(modeIdx);
+                if (marginFrames > 0) {
+                    m_fields->m_bufferFramesLeft = marginFrames;
+                    m_fields->m_bufferedButton = button;
+                    m_fields->m_bufferedPlayer2 = !isPlayer1;
+                }
+            } else {
+                m_fields->m_bufferFramesLeft = 0;
+            }
+        }
+
+        PlayLayer::handleButton(down, button, isPlayer1);
+    }
 
     void update(float dt) {
         PlayLayer::update(dt);
@@ -95,6 +116,9 @@ class $modify(MarginPlayLayer, PlayLayer) {
         int marginFrames = getActiveMarginFrames(modeIdx);
 
         if (m_fields->m_bufferFramesLeft > 0) {
+            m_fields->m_replayingBuffer = true;
+            PlayLayer::handleButton(true, m_fields->m_bufferedButton, !m_fields->m_bufferedPlayer2);
+            m_fields->m_replayingBuffer = false;
             m_fields->m_bufferFramesLeft--;
         }
 
