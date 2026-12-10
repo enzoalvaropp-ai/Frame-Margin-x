@@ -40,6 +40,14 @@ class $modify(MarginPlayerObject, PlayerObject) {
         bool isReplayingInput = false;
     };
 
+    bool hasTouchingRing() {
+        return m_touchingRings && m_touchingRings->count() > 0;
+    }
+
+    bool isVehicleMode() {
+        return m_isShip || m_isBird || m_isDart || m_isSwing;
+    }
+
     void update(float dt) {
         int margin = getActiveMarginFrames();
         auto f = m_fields.self();
@@ -54,7 +62,7 @@ class $modify(MarginPlayerObject, PlayerObject) {
 
         if (margin > 0 && f->earlyBufferFrames > 0) {
             f->earlyBufferFrames--;
-            if (m_isOnGround || !m_touchingRings.empty()) {
+            if (m_isOnGround || this->hasTouchingRing()) {
                 f->earlyBufferFrames = 0;
                 f->isReplayingInput = true;
                 this->pushButton(PlayerButton::Jump);
@@ -63,39 +71,40 @@ class $modify(MarginPlayerObject, PlayerObject) {
         }
     }
 
-    bool pushButton(PlayerButton btn) {
+    void pushButton(PlayerButton btn) {
         auto f = m_fields.self();
         if (f->isReplayingInput || btn != PlayerButton::Jump) {
-            return PlayerObject::pushButton(btn);
+            PlayerObject::pushButton(btn);
+            return;
         }
 
         int margin = getActiveMarginFrames();
         if (margin <= 0) {
-            return PlayerObject::pushButton(btn);
+            PlayerObject::pushButton(btn);
+            return;
         }
 
-        bool isStandardPlatformMode = !m_isShip && !m_isWave && !m_isUFO && !m_isSwing;
+        bool isPlatformMode = !this->isVehicleMode();
 
-        if (!m_isOnGround && f->coyoteFrames > 0 && m_touchingRings.empty() && isStandardPlatformMode) {
+        if (!m_isOnGround && f->coyoteFrames > 0 && !this->hasTouchingRing() && isPlatformMode) {
             f->coyoteFrames = 0;
             m_isOnGround = true;
-            return PlayerObject::pushButton(btn);
+            PlayerObject::pushButton(btn);
+            return;
         }
 
-        bool res = PlayerObject::pushButton(btn);
+        PlayerObject::pushButton(btn);
 
-        if (!m_isOnGround && m_touchingRings.empty() && isStandardPlatformMode) {
+        if (!m_isOnGround && !this->hasTouchingRing() && isPlatformMode) {
             f->earlyBufferFrames = margin;
         }
-
-        return res;
     }
 
-    bool releaseButton(PlayerButton btn) {
+    void releaseButton(PlayerButton btn) {
         if (btn == PlayerButton::Jump) {
             m_fields->earlyBufferFrames = 0;
         }
-        return PlayerObject::releaseButton(btn);
+        PlayerObject::releaseButton(btn);
     }
 };
 
