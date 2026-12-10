@@ -105,7 +105,6 @@ class $modify(MarginPlayerObject, PlayerObject) {
             return;
         }
 
-        // Si ya pasaste el suelo/orbe pero estás dentro de la ventana de N frames, ejecuta el salto
         if (!m_isOnGround && !this->hasTouchingRing() && f->lateFramesLeft > 0) {
             f->lateFramesLeft = 0;
             bool prevGround = m_isOnGround;
@@ -130,8 +129,8 @@ class $modify(MarginPlayLayer, PlayLayer) {
         CCLabelBMFont* hudLabel = nullptr;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
