@@ -61,8 +61,8 @@ std::string cycleGlobalMarginSetting() {
 
 class $modify(MarginPlayerObject, PlayerObject) {
     struct Fields {
-        int lateFramesLeft = 0;
-        bool isReplayingLate = false;
+        int bufferedFramesLeft = 0;
+        bool isReplayingBuffered = false;
     };
 
     bool hasTouchingRing() {
@@ -73,28 +73,42 @@ class $modify(MarginPlayerObject, PlayerObject) {
         return m_isShip || m_isBird || m_isDart || m_isSwing;
     }
 
+    bool canJumpRightNow() {
+        return m_isOnGround || this->hasTouchingRing();
+    }
+
+    void triggerBufferedJump() {
+        auto f = m_fields.self();
+        f->bufferedFramesLeft = 0;
+        f->isReplayingBuffered = true;
+        PlayerObject::pushButton(PlayerButton::Jump);
+        f->isReplayingBuffered = false;
+    }
+
     void update(float dt) {
         int margin = getActiveMarginFrames(this);
         auto f = m_fields.self();
 
-        bool canJumpNow = m_isOnGround || this->hasTouchingRing();
-
-        if (margin > 0 && !this->isVehicleMode()) {
-            if (canJumpNow) {
-                f->lateFramesLeft = margin;
-            } else if (f->lateFramesLeft > 0) {
-                f->lateFramesLeft--;
+        if (margin > 0 && !this->isVehicleMode() && f->bufferedFramesLeft > 0) {
+            if (this->canJumpRightNow()) {
+                this->triggerBufferedJump();
+            } else {
+                f->bufferedFramesLeft--;
             }
-        } else {
-            f->lateFramesLeft = 0;
+        } else if (margin <= 0 || this->isVehicleMode()) {
+            f->bufferedFramesLeft = 0;
         }
 
         PlayerObject::update(dt);
+
+        if (margin > 0 && !this->isVehicleMode() && f->bufferedFramesLeft > 0 && this->canJumpRightNow()) {
+            this->triggerBufferedJump();
+        }
     }
 
     void pushButton(PlayerButton btn) {
         auto f = m_fields.self();
-        if (f->isReplayingLate || btn != PlayerButton::Jump) {
+        if (f->isReplayingBuffered || btn != PlayerButton::Jump) {
             PlayerObject::pushButton(btn);
             return;
         }
@@ -105,17 +119,13 @@ class $modify(MarginPlayerObject, PlayerObject) {
             return;
         }
 
-        if (!m_isOnGround && !this->hasTouchingRing() && f->lateFramesLeft > 0) {
-            f->lateFramesLeft = 0;
-            bool prevGround = m_isOnGround;
-            m_isOnGround = true;
-            f->isReplayingLate = true;
+        if (this->canJumpRightNow()) {
+            f->bufferedFramesLeft = 0;
             PlayerObject::pushButton(btn);
-            f->isReplayingLate = false;
-            m_isOnGround = prevGround;
             return;
         }
 
+        f->bufferedFramesLeft = margin;
         PlayerObject::pushButton(btn);
     }
 };
