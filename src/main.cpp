@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <vector>
@@ -62,7 +63,7 @@ std::string cycleGlobalMarginSetting() {
 class $modify(MarginPlayerObject, PlayerObject) {
     struct Fields {
         int bufferedFramesLeft = 0;
-        bool isReplayingBuffered = false;
+        bool isReplaying = false;
     };
 
     bool hasTouchingRing() {
@@ -73,60 +74,64 @@ class $modify(MarginPlayerObject, PlayerObject) {
         return m_isShip || m_isBird || m_isDart || m_isSwing;
     }
 
-    bool canJumpRightNow() {
+    bool canJumpNow() {
         return m_isOnGround || this->hasTouchingRing();
     }
 
-    void triggerBufferedJump() {
+    void fireBufferedJump() {
         auto f = m_fields.self();
         f->bufferedFramesLeft = 0;
-        f->isReplayingBuffered = true;
-        PlayerObject::pushButton(PlayerButton::Jump);
-        f->isReplayingBuffered = false;
+        f->isReplaying = true;
+        this->pushButton(PlayerButton::Jump);
+        f->isReplaying = false;
     }
 
     void update(float dt) {
         int margin = getActiveMarginFrames(this);
         auto f = m_fields.self();
 
-        if (margin > 0 && !this->isVehicleMode() && f->bufferedFramesLeft > 0) {
-            if (this->canJumpRightNow()) {
-                this->triggerBufferedJump();
+        if (margin <= 0 || this->isVehicleMode()) {
+            f->bufferedFramesLeft = 0;
+        } else if (f->bufferedFramesLeft > 0) {
+            if (this->canJumpNow()) {
+                this->fireBufferedJump();
             } else {
                 f->bufferedFramesLeft--;
             }
-        } else if (margin <= 0 || this->isVehicleMode()) {
-            f->bufferedFramesLeft = 0;
         }
 
         PlayerObject::update(dt);
 
-        if (margin > 0 && !this->isVehicleMode() && f->bufferedFramesLeft > 0 && this->canJumpRightNow()) {
-            this->triggerBufferedJump();
+        if (margin > 0 && !this->isVehicleMode() && f->bufferedFramesLeft > 0 && this->canJumpNow()) {
+            this->fireBufferedJump();
         }
     }
+};
 
-    void pushButton(PlayerButton btn) {
-        auto f = m_fields.self();
-        if (f->isReplayingBuffered || btn != PlayerButton::Jump) {
-            PlayerObject::pushButton(btn);
-            return;
-        }
+class $modify(MarginGameLayer, GJBaseGameLayer) {
+    void handleButton(bool down, int button, bool isPlayer1) {
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
 
-        int margin = getActiveMarginFrames(this);
-        if (margin <= 0 || this->isVehicleMode()) {
-            PlayerObject::pushButton(btn);
-            return;
-        }
+        if (!down || button != static_cast<int>(PlayerButton::Jump)) return;
 
-        if (this->canJumpRightNow()) {
+        auto* player = isPlayer1 ? m_player1 : m_player2;
+        if (!player) return;
+
+        auto* mPlayer = reinterpret_cast<MarginPlayerObject*>(player);
+        auto f = mPlayer->m_fields.self();
+        if (f->isReplaying) return;
+
+        int margin = getActiveMarginFrames(player);
+        if (margin <= 0 || mPlayer->isVehicleMode()) {
             f->bufferedFramesLeft = 0;
-            PlayerObject::pushButton(btn);
             return;
         }
 
-        f->bufferedFramesLeft = margin;
-        PlayerObject::pushButton(btn);
+        if (!mPlayer->canJumpNow()) {
+            f->bufferedFramesLeft = margin;
+        } else {
+            f->bufferedFramesLeft = 0;
+        }
     }
 };
 
@@ -138,14 +143,20 @@ class $modify(MarginPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
-        std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
-        auto label = CCLabelBMFont::create(fmt::format("MARGIN: {}", current).c_str(), "bigFont.fnt");
-        label->setScale(0.32f);
-        label->setPosition({winSize.width - 95.f, winSize.height - 22.f});
-        label->setOpacity(170);
-        this->addChild(label, 100);
-        m_fields->hudLabel = label;
+        if (!m_fields->hudLabel) {
+            auto winSize = CCDirector::sharedDirector()->getWinSize();
+            std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
+            auto label = CCLabelBMFont::create(fmt::format("MARGIN: {}", current).c_str(), "bigFont.fnt");
+            label->setTag(987654);
+            label->setScale(0.32f);
+            label->setPosition({winSize.width - 95.f, winSize.height - 22.f});
+            label->setOpacity(170);
+            if (auto* old = this->getChildByTag(987654)) {
+                old->removeFromParent();
+            }
+            this->addChild(label, 100);
+            m_fields->hudLabel = label;
+        }
 
         return true;
     }
