@@ -62,6 +62,7 @@ std::string cycleGlobalMarginSetting() {
 class $modify(MarginPlayerObject, PlayerObject) {
     struct Fields {
         int lateFramesLeft = 0;
+        bool isReplayingLate = false;
     };
 
     bool hasTouchingRing() {
@@ -92,18 +93,30 @@ class $modify(MarginPlayerObject, PlayerObject) {
     }
 
     void pushButton(PlayerButton btn) {
-        PlayerObject::pushButton(btn);
-
-        if (btn != PlayerButton::Jump) return;
+        auto f = m_fields.self();
+        if (f->isReplayingLate || btn != PlayerButton::Jump) {
+            PlayerObject::pushButton(btn);
+            return;
+        }
 
         int margin = getActiveMarginFrames(this);
-        if (margin <= 0 || this->isVehicleMode()) return;
+        if (margin <= 0 || this->isVehicleMode()) {
+            PlayerObject::pushButton(btn);
+            return;
+        }
 
-        auto f = m_fields.self();
         if (!m_isOnGround && !this->hasTouchingRing() && f->lateFramesLeft > 0) {
             f->lateFramesLeft = 0;
-            this->jump();
+            bool prevGround = m_isOnGround;
+            m_isOnGround = true;
+            f->isReplayingLate = true;
+            PlayerObject::pushButton(btn);
+            f->isReplayingLate = false;
+            m_isOnGround = prevGround;
+            return;
         }
+
+        PlayerObject::pushButton(btn);
     }
 };
 
