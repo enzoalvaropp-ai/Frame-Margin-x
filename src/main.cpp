@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <vector>
 #include <string>
@@ -11,9 +12,8 @@ static const std::vector<std::string> MARGIN_OPTIONS = {
     "Off", "2", "4", "8", "12", "16", "25", "30", "50"
 };
 
-int getActiveMarginFrames() {
-    auto val = Mod::get()->getSettingValue<std::string>("global-margin");
-    if (val == "Off") return 0;
+int parseMarginValue(const std::string& val) {
+    if (val == "Off" || val == "Global") return 0;
     try {
         return std::stoi(val);
     } catch (...) {
@@ -21,7 +21,33 @@ int getActiveMarginFrames() {
     }
 }
 
-std::string cycleMarginSetting() {
+int getGlobalMarginFrames() {
+    auto val = Mod::get()->getSettingValue<std::string>("global-margin");
+    return parseMarginValue(val);
+}
+
+std::string getModeSettingKey(PlayerObject* player) {
+    if (!player) return "cube-margin";
+    if (player->m_isShip) return "ship-margin";
+    if (player->m_isBird) return "ufo-margin";
+    if (player->m_isDart) return "wave-margin";
+    if (player->m_isSwing) return "swing-margin";
+    if (player->m_isBall) return "ball-margin";
+    if (player->m_isRobot) return "robot-margin";
+    if (player->m_isSpider) return "spider-margin";
+    return "cube-margin";
+}
+
+int getActiveMarginFrames(PlayerObject* player) {
+    std::string key = getModeSettingKey(player);
+    auto modeVal = Mod::get()->getSettingValue<std::string>(key);
+    if (modeVal == "Global") {
+        return getGlobalMarginFrames();
+    }
+    return parseMarginValue(modeVal);
+}
+
+std::string cycleGlobalMarginSetting() {
     auto current = Mod::get()->getSettingValue<std::string>("global-margin");
     auto it = std::find(MARGIN_OPTIONS.begin(), MARGIN_OPTIONS.end(), current);
     size_t nextIdx = 0;
@@ -35,9 +61,8 @@ std::string cycleMarginSetting() {
 
 class $modify(MarginPlayerObject, PlayerObject) {
     struct Fields {
-        int earlyBufferFrames = 0;
-        int coyoteFrames = 0;
-        bool isReplayingInput = false;
+        int lateFramesLeft = 0;
+        bool isReplayingLate = false;
     };
 
     bool hasTouchingRing() {
@@ -49,62 +74,83 @@ class $modify(MarginPlayerObject, PlayerObject) {
     }
 
     void update(float dt) {
-        int margin = getActiveMarginFrames();
+        int margin = getActiveMarginFrames(this);
         auto f = m_fields.self();
 
-        if (m_isOnGround) {
-            f->coyoteFrames = margin;
-        } else if (f->coyoteFrames > 0) {
-            f->coyoteFrames--;
+        bool canJumpNow = m_isOnGround || this->hasTouchingRing();
+
+        if (margin > 0 && !this->isVehicleMode()) {
+            if (canJumpNow) {
+                f->lateFramesLeft = margin;
+            } else if (f->lateFramesLeft > 0) {
+                f->lateFramesLeft--;
+            }
+        } else {
+            f->lateFramesLeft = 0;
         }
 
         PlayerObject::update(dt);
-
-        if (margin > 0 && f->earlyBufferFrames > 0) {
-            f->earlyBufferFrames--;
-            if (m_isOnGround || this->hasTouchingRing()) {
-                f->earlyBufferFrames = 0;
-                f->isReplayingInput = true;
-                this->pushButton(PlayerButton::Jump);
-                f->isReplayingInput = false;
-            }
-        }
     }
 
     void pushButton(PlayerButton btn) {
         auto f = m_fields.self();
-        if (f->isReplayingInput || btn != PlayerButton::Jump) {
+        if (f->isReplayingLate || btn != PlayerButton::Jump) {
             PlayerObject::pushButton(btn);
             return;
         }
 
-        int margin = getActiveMarginFrames();
-        if (margin <= 0) {
+        int margin = getActiveMarginFrames(this);
+        if (margin <= 0 || this->isVehicleMode()) {
             PlayerObject::pushButton(btn);
             return;
         }
 
-        bool isPlatformMode = !this->isVehicleMode();
-
-        if (!m_isOnGround && f->coyoteFrames > 0 && !this->hasTouchingRing() && isPlatformMode) {
-            f->coyoteFrames = 0;
+        // Si ya pasaste el suelo/orbe pero estás dentro de la ventana de N frames, ejecuta el salto
+        if (!m_isOnGround && !this->hasTouchingRing() && f->lateFramesLeft > 0) {
+            f->lateFramesLeft = 0;
+            bool prevGround = m_isOnGround;
             m_isOnGround = true;
+            f->isReplayingLate = true;
             PlayerObject::pushButton(btn);
+            f->isReplayingLate = false;
+            m_isOnGround = prevGround;
             return;
         }
 
         PlayerObject::pushButton(btn);
-
-        if (!m_isOnGround && !this->hasTouchingRing() && isPlatformMode) {
-            f->earlyBufferFrames = margin;
-        }
     }
 
     void releaseButton(PlayerButton btn) {
-        if (btn == PlayerButton::Jump) {
-            m_fields->earlyBufferFrames = 0;
-        }
         PlayerObject::releaseButton(btn);
+    }
+};
+
+class $modify(MarginPlayLayer, PlayLayer) {
+    struct Fields {
+        CCLabelBMFont* hudLabel = nullptr;
+    };
+
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
+        auto label = CCLabelBMFont::create(fmt::format("MARGIN: {}", current).c_str(), "bigFont.fnt");
+        label->setScale(0.35f);
+        label->setPosition({winSize.width - 65.f, winSize.height - 42.f});
+        label->setOpacity(180);
+        this->addChild(label, 100);
+        m_fields->hudLabel = label;
+
+        return true;
+    }
+
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+        if (m_fields->hudLabel) {
+            std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
+            m_fields->hudLabel->setString(fmt::format("MARGIN: {}", current).c_str());
+        }
     }
 };
 
@@ -123,7 +169,7 @@ class $modify(MarginPauseLayer, PauseLayer) {
 
         std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
         auto label = CCLabelBMFont::create(fmt::format("Margin: {}", current).c_str(), "goldFont.fnt");
-        label->setScale(0.55f);
+        label->setScale(0.5f);
         m_fields->marginLabel = label;
 
         auto btn = CCMenuItemSpriteExtra::create(
@@ -131,12 +177,12 @@ class $modify(MarginPauseLayer, PauseLayer) {
             this,
             menu_selector(MarginPauseLayer::onCycleMargin)
         );
-        btn->setPosition({75.f, winSize.height - 25.f});
+        btn->setPosition({winSize.width - 75.f, winSize.height - 55.f});
         menu->addChild(btn);
     }
 
     void onCycleMargin(CCObject*) {
-        std::string nextVal = cycleMarginSetting();
+        std::string nextVal = cycleGlobalMarginSetting();
         if (m_fields->marginLabel) {
             m_fields->marginLabel->setString(fmt::format("Margin: {}", nextVal).c_str());
         }
