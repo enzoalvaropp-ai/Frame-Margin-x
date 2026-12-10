@@ -62,7 +62,6 @@ std::string cycleGlobalMarginSetting() {
 class $modify(MarginPlayerObject, PlayerObject) {
     struct Fields {
         int lateFramesLeft = 0;
-        bool isReplayingLate = false;
     };
 
     bool hasTouchingRing() {
@@ -93,34 +92,18 @@ class $modify(MarginPlayerObject, PlayerObject) {
     }
 
     void pushButton(PlayerButton btn) {
-        auto f = m_fields.self();
-        if (f->isReplayingLate || btn != PlayerButton::Jump) {
-            PlayerObject::pushButton(btn);
-            return;
-        }
+        PlayerObject::pushButton(btn);
+
+        if (btn != PlayerButton::Jump) return;
 
         int margin = getActiveMarginFrames(this);
-        if (margin <= 0 || this->isVehicleMode()) {
-            PlayerObject::pushButton(btn);
-            return;
-        }
+        if (margin <= 0 || this->isVehicleMode()) return;
 
+        auto f = m_fields.self();
         if (!m_isOnGround && !this->hasTouchingRing() && f->lateFramesLeft > 0) {
             f->lateFramesLeft = 0;
-            bool prevGround = m_isOnGround;
-            m_isOnGround = true;
-            f->isReplayingLate = true;
-            PlayerObject::pushButton(btn);
-            f->isReplayingLate = false;
-            m_isOnGround = prevGround;
-            return;
+            this->jump();
         }
-
-        PlayerObject::pushButton(btn);
-    }
-
-    void releaseButton(PlayerButton btn) {
-        PlayerObject::releaseButton(btn);
     }
 };
 
@@ -135,9 +118,9 @@ class $modify(MarginPlayLayer, PlayLayer) {
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
         auto label = CCLabelBMFont::create(fmt::format("MARGIN: {}", current).c_str(), "bigFont.fnt");
-        label->setScale(0.35f);
-        label->setPosition({winSize.width - 65.f, winSize.height - 42.f});
-        label->setOpacity(180);
+        label->setScale(0.32f);
+        label->setPosition({winSize.width - 95.f, winSize.height - 22.f});
+        label->setOpacity(170);
         this->addChild(label, 100);
         m_fields->hudLabel = label;
 
@@ -168,7 +151,7 @@ class $modify(MarginPauseLayer, PauseLayer) {
 
         std::string current = Mod::get()->getSettingValue<std::string>("global-margin");
         auto label = CCLabelBMFont::create(fmt::format("Margin: {}", current).c_str(), "goldFont.fnt");
-        label->setScale(0.5f);
+        label->setScale(0.45f);
         m_fields->marginLabel = label;
 
         auto btn = CCMenuItemSpriteExtra::create(
@@ -176,7 +159,7 @@ class $modify(MarginPauseLayer, PauseLayer) {
             this,
             menu_selector(MarginPauseLayer::onCycleMargin)
         );
-        btn->setPosition({winSize.width - 75.f, winSize.height - 55.f});
+        btn->setPosition({winSize.width - 105.f, winSize.height - 32.f});
         menu->addChild(btn);
     }
 
