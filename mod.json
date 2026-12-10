@@ -7,12 +7,12 @@
 	"name": "Frame Margin",
 	"version": "v1.1.0",
 	"developer": "filomenofgr",
-	"description": "Bidirectional frame margin (input buffer + coyote time) with in-level selector.",
+	"description": "Late-click frame margin per gamemode with in-level selector.",
 	"settings": {
 		"global-margin": {
 			"type": "string",
 			"name": "Global margin",
-			"description": "Default frame margin (early buffer + late coyote window) for all gamemodes.",
+			"description": "Default frame margin for all gamemodes.",
 			"default": "16",
 			"one-of": [
 				"Off",
@@ -25,6 +25,54 @@
 				"30",
 				"50"
 			]
+		},
+		"cube-margin": {
+			"type": "string",
+			"name": "Cube margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"ship-margin": {
+			"type": "string",
+			"name": "Ship margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"ball-margin": {
+			"type": "string",
+			"name": "Ball margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"ufo-margin": {
+			"type": "string",
+			"name": "UFO margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"wave-margin": {
+			"type": "string",
+			"name": "Wave margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"robot-margin": {
+			"type": "string",
+			"name": "Robot margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"spider-margin": {
+			"type": "string",
+			"name": "Spider margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
+		},
+		"swing-margin": {
+			"type": "string",
+			"name": "Swing margin",
+			"default": "Global",
+			"one-of": ["Global", "Off", "2", "4", "8", "12", "16", "25", "30", "50"]
 		}
 	}
 }
